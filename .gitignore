@@ -1,0 +1,10 @@
+venv/
+venv_old/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+.env
+.venv/
+dist/
+build/
