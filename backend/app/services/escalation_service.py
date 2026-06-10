@@ -61,7 +61,5 @@ def create_escalation_for_pothole(
     )
 
     db.add(log)
-    db.commit()
-    db.refresh(log)
-
+    db.flush()
     return log

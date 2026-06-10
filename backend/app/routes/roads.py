@@ -57,4 +57,6 @@ def recalculate_road(road_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Road not found")
 
     updated_road = recalculate_road_analytics(db, road)
+    db.commit()
+    db.refresh(updated_road)
     return updated_road

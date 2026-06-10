@@ -16,7 +16,11 @@ def dashboard_summary(db: Session = Depends(get_db)):
         1 for r in roads
         if r.urgency_level in ["urgent repair needed", "immediate intervention required"]
     )
-    poor_quality_roads = sum(1 for r in roads if (r.repair_quality_score or 100) < 60)
+    poor_quality_roads = sum(
+        1
+        for road in roads
+        if road.repair_quality_score is not None and road.repair_quality_score < 60
+    )
     total_potholes = sum((r.pothole_count or 0) for r in roads)
 
     avg_damage = 0.0

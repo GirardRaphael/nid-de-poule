@@ -1,5 +1,7 @@
-from sqlalchemy import Column, Integer, ForeignKey, DateTime, Boolean, String, Float
-from datetime import datetime
+from datetime import datetime, timezone
+
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String
+
 from app.db.database import Base
 
 
@@ -8,10 +10,10 @@ class Repair(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    pothole_id = Column(Integer, ForeignKey("potholes.id"))
-    road_id = Column(Integer, ForeignKey("roads.id"))
+    pothole_id = Column(Integer, ForeignKey("potholes.id"), nullable=False, index=True)
+    road_id = Column(Integer, ForeignKey("roads.id"), nullable=False, index=True)
 
-    repaired_at = Column(DateTime, default=datetime.utcnow)
+    repaired_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     repair_type = Column(String, default="unknown")
 

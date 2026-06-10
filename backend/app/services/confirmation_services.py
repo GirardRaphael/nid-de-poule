@@ -1,59 +1,56 @@
 from sqlalchemy.orm import Session
 
+from app.core.status import ConfirmationAction, status_for_confirmation
 from app.models.confirmation import Confirmation
 from app.models.pothole import Pothole
 
 
+CONFIDENCE_WEIGHTS = {
+    ConfirmationAction.CONFIRM.value: 10,
+    ConfirmationAction.REAPPEARED.value: 12,
+    ConfirmationAction.FIXED.value: -8,
+    ConfirmationAction.DENY.value: -12,
+}
+
+
 def calculate_confidence_score(db: Session, pothole_id: int) -> float:
-    confirmations = (
-        db.query(Confirmation)
+    actions = (
+        db.query(Confirmation.action)
         .filter(Confirmation.pothole_id == pothole_id)
         .all()
     )
-
-    score = 50.0
-
-    for c in confirmations:
-        if c.action == "confirm":
-            score += 10
-        elif c.action == "reappeared":
-            score += 12
-        elif c.action == "fixed":
-            score -= 8
-        elif c.action == "deny":
-            score -= 12
-
+    score = 50.0 + sum(CONFIDENCE_WEIGHTS.get(action, 0) for (action,) in actions)
     return max(0.0, min(score, 100.0))
 
 
-def add_confirmation(
+def add_or_update_confirmation(
     db: Session,
     pothole: Pothole,
-    action: str,
-    user_id: int | None = None,
-) -> Confirmation:
-    confirmation = Confirmation(
-        pothole_id=pothole.id,
-        user_id=user_id,
-        action=action,
+    action: ConfirmationAction,
+    user_id: str,
+) -> tuple[Confirmation, bool]:
+    confirmation = (
+        db.query(Confirmation)
+        .filter(
+            Confirmation.pothole_id == pothole.id,
+            Confirmation.user_id == user_id,
+        )
+        .first()
     )
+    created = confirmation is None
+    if confirmation is None:
+        confirmation = Confirmation(pothole_id=pothole.id, user_id=user_id)
+
+    confirmation.action = action.value
     db.add(confirmation)
-    db.commit()
-    db.refresh(confirmation)
+    db.flush()
 
     pothole.confidence_score = calculate_confidence_score(db, pothole.id)
-
-    if action == "fixed":
-        pothole.status = "fixed_reported"
-    elif action == "reappeared":
-        pothole.status = "reappeared"
-    elif action == "deny" and pothole.confidence_score < 30:
-        pothole.status = "disputed"
-    elif action == "confirm":
-        pothole.status = "confirmed"
-
+    pothole.status = status_for_confirmation(action, pothole.confidence_score)
     db.add(pothole)
-    db.commit()
-    db.refresh(pothole)
+    db.flush()
+    return confirmation, created
 
-    return confirmation
+
+# Backward-compatible import for integrations using the original service name.
+add_confirmation = add_or_update_confirmation

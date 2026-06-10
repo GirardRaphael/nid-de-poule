@@ -1,6 +1,7 @@
 venv/
 venv_old/
 __pycache__/
+.pytest_cache/
 *.pyc
 *.pyo
 *.db

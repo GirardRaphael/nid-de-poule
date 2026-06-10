@@ -1,16 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.db.database import Base, engine
-from app.routes import potholes, roads, repairs, dashboard, confirmations, escalation
 
-Base.metadata.create_all(bind=engine)
+from app.core.config import CORS_ORIGINS
+from app.routes import potholes, roads, repairs, dashboard, confirmations, escalation
 
 app = FastAPI(title="Nid de poule API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -26,3 +25,8 @@ app.include_router(escalation.router)
 @app.get("/")
 def root():
     return {"message": "Nid de poule backend is running"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
